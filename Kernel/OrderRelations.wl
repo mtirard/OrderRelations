@@ -84,5 +84,33 @@ MakeExpression[
     form
   ];
 
+(* =========================================================== *)
+(* Input aliases (FE-only).                                     *)
+(* Register "lessdot" \[Rule] \:22d6 and "gtrdot" \[Rule] \:22d7    *)
+(* on $FrontEndSession when the paclet is loaded with a FE      *)
+(* attached. Session-scoped so the user's persistent $FrontEnd  *)
+(* InputAliases are not mutated. DeleteDuplicatesBy[..., First] *)
+(* makes our entries win over any pre-existing alias of the     *)
+(* same name (and is idempotent across reloads).                *)
+(* =========================================================== *)
+
+$inputAliases = {
+  "lessdot" -> "\:22d6",
+  "gtrdot"  -> "\:22d7"
+};
+
+registerInputAliases[] := Module[{cur},
+  cur = CurrentValue[$FrontEndSession, "InputAliases"];
+  cur = Which[
+    AssociationQ[cur], Normal[cur],
+    ListQ[cur],        cur,
+    True,              {}
+  ];
+  CurrentValue[$FrontEndSession, "InputAliases"] =
+    DeleteDuplicatesBy[Join[$inputAliases, cur], First]
+];
+
+If[TrueQ[$Notebooks], registerInputAliases[]];
+
 End[];
 EndPackage[];

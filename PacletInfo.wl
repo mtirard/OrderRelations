@@ -3,7 +3,7 @@ PacletObject[
     "Name" -> "MaximilienTirard/OrderRelations",
     "Description" -> "Order and cover relation operators for hierarchical structures (trees, posets, type hierarchies)",
     "Creator" -> "Maximilien Tirard",
-    "Version" -> "0.1.0",
+    "Version" -> "0.1.1",
     "WolframVersion" -> "14.0+",
     "PublisherID" -> "MaximilienTirard",
     "License" -> "MIT",
