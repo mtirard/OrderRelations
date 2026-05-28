@@ -8,6 +8,7 @@ PacletObject[
     "PublisherID" -> "MaximilienTirard",
     "License" -> "MIT",
     "PrimaryContext" -> "MaximilienTirard`OrderRelations`",
+    "URL" -> "https://github.com/mtirard/OrderRelations",
     "Extensions" -> {
       {
         "Kernel",
