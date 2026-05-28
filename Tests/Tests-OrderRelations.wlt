@@ -141,3 +141,106 @@ VerificationTest[
   HoldComplete[CoveredBy[a, b]],
   TestID -> "CoveredBy/round-trip-binary"
 ];
+
+(* === Variadic-chain flattening at evaluation time.            *)
+(* Notation`InfixNotation produces left-associated binary nests *)
+(* like Covers[Covers[a, b], c]; our DownValue flattens those.  *)
+
+VerificationTest[
+  Covers[Covers[a, b], c],
+  Covers[a, b, c],
+  TestID -> "Covers/flatten-left-associated"
+];
+
+VerificationTest[
+  Covers[a, Covers[b, c]],
+  Covers[a, b, c],
+  TestID -> "Covers/flatten-right-associated"
+];
+
+VerificationTest[
+  Covers[Covers[a, b], Covers[c, d]],
+  Covers[a, b, c, d],
+  TestID -> "Covers/flatten-both-sides"
+];
+
+VerificationTest[
+  Covers[Covers[Covers[a, b], c], d],
+  Covers[a, b, c, d],
+  TestID -> "Covers/flatten-deep-nesting"
+];
+
+VerificationTest[
+  CoveredBy[CoveredBy[a, b], c],
+  CoveredBy[a, b, c],
+  TestID -> "CoveredBy/flatten-left-associated"
+];
+
+(* Cross-head nesting MUST NOT flatten: Covers[CoveredBy[a, b], c]
+   stays as-is because the inner head is a different operator. *)
+
+VerificationTest[
+  Covers[CoveredBy[a, b], c],
+  Covers[CoveredBy[a, b], c],
+  TestID -> "Covers/no-cross-head-flatten"
+];
+
+(* === Space-padded RowBox parsing.                             *)
+(* The FE may insert " " tokens between elements when the user  *)
+(* types literal spaces; our rule must still fire.              *)
+
+VerificationTest[
+  MakeExpression[
+    RowBox[{"a", " ", "\:22d6", " ", "b"}], StandardForm],
+  HoldComplete[Covers[a, b]],
+  TestID -> "Covers/MakeExpression-space-padded"
+];
+
+VerificationTest[
+  MakeExpression[
+    RowBox[{"a", " ", "\:22d6", " ", "b", " ", "\:22d6", " ", "c"}],
+    StandardForm],
+  HoldComplete[Covers[a, b, c]],
+  TestID -> "Covers/MakeExpression-space-padded-variadic"
+];
+
+VerificationTest[
+  MakeExpression[
+    RowBox[{"a", " ", "\:22d7", " ", "b"}], StandardForm],
+  HoldComplete[CoveredBy[a, b]],
+  TestID -> "CoveredBy/MakeExpression-space-padded"
+];
+
+(* === Text-parser integration: with-spaces case.               *)
+(* `a \:22d6 b` tokenizes the space as a separator, producing the   *)
+(* tight RowBox our MakeExpression rule catches \[LongDash] so this works *)
+(* even without Notation`InfixNotation (i.e. headless).         *)
+
+VerificationTest[
+  ToExpression["a \:22d6 b", StandardForm, HoldComplete],
+  HoldComplete[Covers[a, b]],
+  TestID -> "Covers/text-parser-with-spaces"
+];
+
+VerificationTest[
+  ToExpression["a \:22d6 b \:22d6 c", StandardForm, HoldComplete],
+  HoldComplete[Covers[a, b, c]],
+  TestID -> "Covers/text-parser-with-spaces-chained"
+];
+
+VerificationTest[
+  ToExpression["a \:22d7 b", StandardForm, HoldComplete],
+  HoldComplete[CoveredBy[a, b]],
+  TestID -> "CoveredBy/text-parser-with-spaces"
+];
+
+(* The no-spaces text-parser case (`a\:22d6b`) requires             *)
+(* Notation`InfixNotation, which is FE-only \[LongDash] not testable     *)
+(* headlessly. Manual verification in the FE:                   *)
+(*                                                              *)
+(*   In[]:= a\:22d6b\:22d6c // FullForm                             *)
+(*   Out[]= Covers[a, b, c]                                     *)
+(*                                                              *)
+(* If FullForm shows the symbol `a\:22d6b\:22d6c` instead, Notation`   *)
+(* registration did not take effect \[LongDash] check that the paclet   *)
+(* loaded with a FE attached.                                   *)
