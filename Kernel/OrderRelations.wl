@@ -1,22 +1,31 @@
 (* ::Package:: *)
-(* OrderRelations: inert cover-relation heads with round-trip typesetting
-   and operator-class registration so \[LessDot] / \[GreaterDot] parse
-   and tokenize like first-class infix operators (e.g. \[Precedes]). *)
+(* OrderRelations: inert cover-relation heads with round-trip typesetting.
+
+   Input notes: \:22d6 and \:22d7 are not in WL's UnicodeCharacters.tr,
+   so the FE tokenizer treats them as letterlike and `a\:22d6b` (no
+   spaces) parses as a single Symbol literally named `a\:22d6b`.
+   Workarounds available today:
+     - Write `a \:22d6 b` with spaces \[LongDash] the FE then builds a RowBox  *)
+(*       and our MakeExpression rule maps it to Covers[a, b].          *)
+(*     - Write Covers[a, b] directly \[LongDash] InterpretationBox renders it *)
+(*       as `a \:22d6 b` and round-trips on in-place edit.             *)
+(*   The durable fix is for \[LessDot] / \[GreaterDot] to be added     *)
+(*   to UnicodeCharacters.tr natively (see CONTEXT.md action item).    *)
 
 BeginPackage["MaximilienTirard`OrderRelations`"];
 
 Covers::usage =
   "Covers[x, y] is an inert relation meaning x covers y (x is an \
-immediate predecessor of y in some order). Typesets as x \:22d6 y and \
-parses from the same glyph. Variadic: a \:22d6 b \:22d6 c parses as \
-Covers[a, b, c], the structural carrier for the conjunction \
-(a \:22d6 b) \[And] (b \:22d6 c) by the standard chained-relation \
-convention.";
+immediate predecessor of y in some order). Renders as x \:22d6 y. \
+Variadic: Covers[a, b, c] renders as a \:22d6 b \:22d6 c. Type with \
+spaces (`a \:22d6 b`) so the FE builds the right box structure \[LongDash] \
+without spaces \:22d6 is treated as letterlike and a\:22d6b parses as \
+a single symbol.";
 
 CoveredBy::usage =
   "CoveredBy[x, y] is an inert relation meaning x is covered by y. \
-Typesets as x \:22d7 y and parses from the same glyph. Variadic in \
-the same way as Covers.";
+Renders as x \:22d7 y. Variadic in the same way as Covers, and the \
+same spacing requirement applies.";
 
 Begin["`Private`"];
 
@@ -105,28 +114,21 @@ MakeExpression[
   ];
 
 (* =========================================================== *)
-(* Operator-class registration via Notation`.                   *)
-(* Without this, the FE/parser does not know \:22d6 / \:22d7 are     *)
-(* operators and treats `a\:22d6b` as a single Symbol named         *)
-(* literally "a\:22d6b". Registering through InfixNotation makes    *)
-(* the glyph behave like \[Precedes]: parses without spaces,    *)
-(* tokenizes correctly, syntax-colors operands separately.      *)
-(* Gated on $Notebooks because InfixNotation calls FE-only      *)
-(* primitives (FrontEndObject) and errors noisily in headless   *)
-(* mode. Once[] keeps registration idempotent across reloads.   *)
-(* AutoLoadNotationPalette is suppressed so loading the paclet  *)
-(* does not pop a palette in the user's session.                *)
+(* Why no Notation`InfixNotation registration here.             *)
+(*                                                              *)
+(* InfixNotation works only for characters present in WL's      *)
+(* UnicodeCharacters.tr; \:22d6 and \:22d7 are not. Even with the *)
+(* kernel-side internalCharacterInformation table patched, the  *)
+(* FE tokenizer (which reads UnicodeCharacters.tr at startup)   *)
+(* still treats `a\:22d6b` as a single letterlike token \[LongDash] no   *)
+(* RowBox is built, so neither InfixNotation nor our            *)
+(* MakeExpression rule above ever fires for the no-space case.  *)
+(*                                                              *)
+(* Path to native support: add \[LessDot] / \[GreaterDot] to    *)
+(* UnicodeCharacters.tr (see CONTEXT.md). Once that lands, this *)
+(* file should grow a Notation`InfixNotation block to match     *)
+(* \[Precedes]'s behavior.                                      *)
 (* =========================================================== *)
-
-If[TrueQ[$Notebooks],
-  Once[
-    Quiet @ Block[{Notation`AutoLoadNotationPalette = False},
-      Needs["Notation`"]
-    ];
-    Notation`InfixNotation[Notation`ParsedBoxWrapper["\:22d6"], Covers];
-    Notation`InfixNotation[Notation`ParsedBoxWrapper["\:22d7"], CoveredBy];
-  ]
-];
 
 (* =========================================================== *)
 (* Input aliases (FE-only).                                     *)
